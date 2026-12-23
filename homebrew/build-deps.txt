@@ -1,5 +1,8 @@
+bison
 cmake
+libclc
 meson
 pkgconf
+spirv-llvm-translator
 stow
 xxhash
