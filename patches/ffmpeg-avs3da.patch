@@ -1,8 +1,8 @@
 diff --git a/libavcodec/Makefile b/libavcodec/Makefile
-index 3d60347..897667b 100644
+index 0c5dc36..d93c53c 100644
 --- a/libavcodec/Makefile
 +++ b/libavcodec/Makefile
-@@ -1244,6 +1244,7 @@ OBJS-$(CONFIG_APV_PARSER)              += apv_parser.o
+@@ -1272,6 +1272,7 @@ OBJS-$(CONFIG_APV_PARSER)              += apv_parser.o
  OBJS-$(CONFIG_AV1_PARSER)              += av1_parser.o av1_parse.o
  OBJS-$(CONFIG_AVS2_PARSER)             += avs2.o avs2_parser.o
  OBJS-$(CONFIG_AVS3_PARSER)             += avs3_parser.o
@@ -511,12 +511,12 @@ index 0000000..6b59aef
 +    .parse          = raw_av3a_parse,
 +};
 diff --git a/libavcodec/codec_desc.c b/libavcodec/codec_desc.c
-index b3f4e73..54ab710 100644
+index e3706a8..af2819d 100644
 --- a/libavcodec/codec_desc.c
 +++ b/libavcodec/codec_desc.c
-@@ -3574,6 +3574,13 @@ static const AVCodecDescriptor codec_descriptors[] = {
-         .long_name = NULL_IF_CONFIG_SMALL("Apple Positional Audio Codec"),
-         .props     = AV_CODEC_PROP_LOSSY,
+@@ -3632,6 +3632,13 @@ static const AVCodecDescriptor codec_descriptors[] = {
+         .long_name = NULL_IF_CONFIG_SMALL("DSS/DS2 with mixed block formats"),
+         .props     = AV_CODEC_PROP_INTRA_ONLY | AV_CODEC_PROP_LOSSY,
      },
 +    {
 +        .id        = AV_CODEC_ID_AVS3DA,
@@ -529,22 +529,22 @@ index b3f4e73..54ab710 100644
      /* subtitle codecs */
      {
 diff --git a/libavcodec/codec_id.h b/libavcodec/codec_id.h
-index 6529f0a..4ca40d8 100644
+index 612e777..4a4df4a 100644
 --- a/libavcodec/codec_id.h
 +++ b/libavcodec/codec_id.h
-@@ -567,6 +567,7 @@ enum AVCodecID {
-     AV_CODEC_ID_G728,
-     AV_CODEC_ID_AHX,
-     AV_CODEC_ID_APPLE_APAC,
+@@ -569,6 +569,7 @@ enum AVCodecID {
+     AV_CODEC_ID_DRA,
+     AV_CODEC_ID_DS2,
+     AV_CODEC_ID_DSS_MIXED,
 +    AV_CODEC_ID_AVS3DA,
  
      /* subtitle codecs */
      AV_CODEC_ID_FIRST_SUBTITLE = 0x17000,          ///< A dummy ID pointing at the start of subtitle codecs.
 diff --git a/libavcodec/parsers.c b/libavcodec/parsers.c
-index 4561f6e..25df3ca 100644
+index 99e3367..195a374 100644
 --- a/libavcodec/parsers.c
 +++ b/libavcodec/parsers.c
-@@ -47,6 +47,7 @@ extern const FFCodecParser ff_apv_parser;
+@@ -32,6 +32,7 @@ extern const FFCodecParser ff_apv_parser;
  extern const FFCodecParser ff_av1_parser;
  extern const FFCodecParser ff_avs2_parser;
  extern const FFCodecParser ff_avs3_parser;
@@ -553,10 +553,10 @@ index 4561f6e..25df3ca 100644
  extern const FFCodecParser ff_cavsvideo_parser;
  extern const FFCodecParser ff_cook_parser;
 diff --git a/libavcodec/utils.c b/libavcodec/utils.c
-index d89e886..26e6878 100644
+index c76151c..ab2c73c 100644
 --- a/libavcodec/utils.c
 +++ b/libavcodec/utils.c
-@@ -603,6 +603,7 @@ static int get_audio_frame_duration(enum AVCodecID id, int sr, int ch, int ba,
+@@ -635,6 +635,7 @@ static int get_audio_frame_duration(enum AVCodecID id, int sr, int ch, int ba,
      case AV_CODEC_ID_MP2:
      case AV_CODEC_ID_MUSEPACK7:    return 1152;
      case AV_CODEC_ID_AC3:          return 1536;
@@ -565,17 +565,17 @@ index d89e886..26e6878 100644
      }
  
 diff --git a/libavformat/Makefile b/libavformat/Makefile
-index 5fd3f72..6318ccd 100644
+index e32364f..a92d850 100644
 --- a/libavformat/Makefile
 +++ b/libavformat/Makefile
-@@ -385,7 +385,7 @@ OBJS-$(CONFIG_MODS_DEMUXER)              += mods.o
+@@ -406,7 +406,7 @@ OBJS-$(CONFIG_MODS_DEMUXER)              += mods.o
  OBJS-$(CONFIG_MOFLEX_DEMUXER)            += moflex.o
  OBJS-$(CONFIG_MOV_DEMUXER)               += mov.o mov_chan.o mov_esds.o \
                                              qtpalette.o replaygain.o dovi_isom.o \
 -                                            dvdclut.o
 +                                            dvdclut.o av3a.o
  OBJS-$(CONFIG_MOV_MUXER)                 += movenc.o \
-                                             movenchint.o mov_chan.o rtp.o \
+                                             movenchint.o mov_chan.o \
                                              movenccenc.o movenc_ttml.o rawutils.o \
 diff --git a/libavformat/av3a.c b/libavformat/av3a.c
 new file mode 100644
@@ -687,22 +687,22 @@ index 0000000..a1bd3de
 +
 +#endif /* AVFORMAT_AV3A_H */
 diff --git a/libavformat/isom_tags.c b/libavformat/isom_tags.c
-index 151c42e..8e3c69d 100644
+index 874d39d..ca959a3 100644
 --- a/libavformat/isom_tags.c
 +++ b/libavformat/isom_tags.c
-@@ -366,6 +366,7 @@ const AVCodecTag ff_codec_movaudio_tags[] = {
+@@ -367,6 +367,7 @@ const AVCodecTag ff_codec_movaudio_tags[] = {
      { AV_CODEC_ID_TRUEHD,          MKTAG('m', 'l', 'p', 'a') }, /* mp4ra.org */
-     { AV_CODEC_ID_OPUS,            MKTAG('O', 'p', 'u', 's') }, /* mp4ra.org */
+     { AV_CODEC_ID_OPUS,            MKTAG('o', 'p', 'u', 's') },
      { AV_CODEC_ID_MPEGH_3D_AUDIO,  MKTAG('m', 'h', 'm', '1') }, /* MPEG-H 3D Audio bitstream */
 +    { AV_CODEC_ID_AVS3DA,          MKTAG('a', 'v', '3', 'a') }, /* AVS3 Audio */
      { AV_CODEC_ID_NONE, 0 },
  };
  
 diff --git a/libavformat/mov.c b/libavformat/mov.c
-index d19b213..c848fc1 100644
+index 354f8c8..bd310b3 100644
 --- a/libavformat/mov.c
 +++ b/libavformat/mov.c
-@@ -75,6 +75,10 @@
+@@ -87,6 +87,10 @@
  #include <zlib.h>
  #endif
  
@@ -713,7 +713,7 @@ index d19b213..c848fc1 100644
  #include "qtpalette.h"
  
  /* those functions parse an atom */
-@@ -888,6 +892,104 @@ static int mov_read_dac3(MOVContext *c, AVIOContext *pb, MOVAtom atom)
+@@ -1033,6 +1037,104 @@ static int mov_read_dac3(MOVContext *c, AVIOContext *pb, MOVAtom atom)
      return 0;
  }
  
@@ -818,7 +818,7 @@ index d19b213..c848fc1 100644
  #if CONFIG_IAMFDEC
  static int mov_read_iacb(MOVContext *c, AVIOContext *pb, MOVAtom atom)
  {
-@@ -9465,6 +9567,9 @@ static const MOVParseTableEntry mov_default_parse_table[] = {
+@@ -11345,6 +11447,9 @@ static const MOVParseTableEntry mov_default_parse_table[] = {
  { MKTAG('e','s','d','s'), mov_read_esds },
  { MKTAG('d','a','c','3'), mov_read_dac3 }, /* AC-3 info */
  { MKTAG('d','e','c','3'), mov_read_dec3 }, /* EAC-3 info */
@@ -829,10 +829,10 @@ index d19b213..c848fc1 100644
  { MKTAG('w','i','d','e'), mov_read_wide }, /* place holder */
  { MKTAG('w','f','e','x'), mov_read_wfex },
 diff --git a/libavformat/mpegts.c b/libavformat/mpegts.c
-index a9094ab..491f3e8 100644
+index 13c096e..a4bcdb3 100644
 --- a/libavformat/mpegts.c
 +++ b/libavformat/mpegts.c
-@@ -821,6 +821,7 @@ static const StreamType ISO_types[] = {
+@@ -880,6 +880,7 @@ static const StreamType ISO_types[] = {
      { STREAM_TYPE_VIDEO_DIRAC,    AVMEDIA_TYPE_VIDEO, AV_CODEC_ID_DIRAC      },
      { STREAM_TYPE_VIDEO_AVS2,     AVMEDIA_TYPE_VIDEO, AV_CODEC_ID_AVS2       },
      { STREAM_TYPE_VIDEO_AVS3,     AVMEDIA_TYPE_VIDEO, AV_CODEC_ID_AVS3       },
@@ -840,7 +840,7 @@ index a9094ab..491f3e8 100644
      { STREAM_TYPE_VIDEO_VC1,      AVMEDIA_TYPE_VIDEO, AV_CODEC_ID_VC1        },
      { 0 },
  };
-@@ -879,6 +880,7 @@ static const StreamType REGD_types[] = {
+@@ -939,6 +940,7 @@ static const StreamType REGD_types[] = {
      { MKTAG('I', 'D', '3', ' '), AVMEDIA_TYPE_DATA,  AV_CODEC_ID_TIMED_ID3 },
      { MKTAG('V', 'C', '-', '1'), AVMEDIA_TYPE_VIDEO, AV_CODEC_ID_VC1   },
      { MKTAG('O', 'p', 'u', 's'), AVMEDIA_TYPE_AUDIO, AV_CODEC_ID_OPUS  },
@@ -849,10 +849,10 @@ index a9094ab..491f3e8 100644
  };
  
 diff --git a/libavformat/mpegts.h b/libavformat/mpegts.h
-index 223962d..bdbcc84 100644
+index 7419054..ada6f6c 100644
 --- a/libavformat/mpegts.h
 +++ b/libavformat/mpegts.h
-@@ -149,6 +149,7 @@
+@@ -153,6 +153,7 @@
  #define STREAM_TYPE_VIDEO_CAVS      0x42
  #define STREAM_TYPE_VIDEO_AVS2      0xd2
  #define STREAM_TYPE_VIDEO_AVS3      0xd4
